@@ -3,6 +3,19 @@
 > **Use this when:** an estate managed by Configuration Manager is moving to Intune: co-management first, workloads switched in stages, new devices through Autopilot, apps repackaged as Win32, and finally SCCM retired.
 > **Platforms:** Configuration Manager current branch, Microsoft Intune, Entra hybrid join, Intune Connector for Active Directory, Windows Autopilot, Windows 10/11  ·  **Effort:** months (pilot 200 devices → waves of thousands)  ·  **Risk:** Medium–High
 
+## Contents
+- [Repository contents](#repository-contents)
+- [1. Overview & scope](#1-overview--scope)
+- [2. Review / discovery](#2-review--discovery)
+- [3. Planning](#3-planning)
+- [4. Deployment / configuration](#4-deployment--configuration)
+- [5. Validation & testing](#5-validation--testing)
+- [6. Rollback](#6-rollback)
+- [7. Findings & exceptions (issues met in delivery)](#7-findings--exceptions-issues-met-in-delivery)
+- [8. Lessons learned](#8-lessons-learned)
+- [9. Close-out](#9-close-out)
+- [References](#references)
+
 ## Repository contents
 | Path | What it is |
 |---|---|
@@ -48,7 +61,57 @@ Phase 5  Decommission SCCM when exit criteria are met
 - Don't migrate apps you can't prove are used; don't migrate GPOs whose settings are already defaults.
 
 ## 4. Deployment / configuration
-Docs above, in order: [workload-plan.md](docs/workload-plan.md) → [hybrid-autopilot.md](docs/hybrid-autopilot.md) → [apps-and-gpo-migration.md](docs/apps-and-gpo-migration.md) → [sccm-decommission.md](docs/sccm-decommission.md).
+
+### Phase 0 — Readiness
+1. Entra Connect syncing the device OUs; hybrid join working (`dsregcmd /status` → `AzureAdJoined : YES`, `DomainJoined : YES`).
+2. Intune licences assigned; MDM user scope set (Entra → Mobility (MDM and MAM) → Microsoft Intune).
+3. Cloud management gateway if devices are mostly off-network.
+4. Sample clients checked before you start:
+   ```powershell
+   # On a client, as admin: co-management, MDM enrollment, hybrid join, workload flags
+   .\scripts\Get-CoManagementState.ps1
+   ```
+
+### Phase 1 — Enable co-management
+1. ConfigMgr console → Administration → Cloud Services → Cloud Attach → **Configure Cloud Attach**.
+2. Automatic enrollment in Intune: **Pilot**, target a pilot collection (~200 devices).
+3. Leave every workload on **Configuration Manager** for now.
+4. Confirm on pilot devices: Intune → device → *Managed by* = **Co-managed**, and `Get-CoManagementState.ps1` shows MDM enrolled.
+
+### Phase 2 — Switch workloads
+Order, pilot collections and go/no-go per workload: [`docs/workload-plan.md`](docs/workload-plan.md). Track waves in [`templates/wave-tracker.csv`](templates/wave-tracker.csv).
+1. **Compliance policies** → Pilot Intune → Intune (enables Conditional Access with device compliance).
+2. **Windows Update policies** → build WUfB rings in Intune first, then move the slider. Check `WUAHandler.log` on pilots.
+3. **Office Click-to-Run apps**.
+4. **Device configuration** (moves **Resource access** and **Endpoint Protection** with it) after the settings catalog profiles exist.
+5. **Client apps** last, once Win32 apps are ready (Phase 4).
+
+### Phase 3 — New devices with Autopilot
+1. Entra join where nothing needs line-of-sight to AD; **Hybrid** Autopilot (Intune Connector for Active Directory, domain join profile) only where required.
+2. Deployment profile + ESP assigned to a device group; import hardware hashes.
+3. **Before imaging**, prove which profile the device received:
+   ```powershell
+   # On the device: join method, tenant, profile name
+   .\scripts\Get-AutopilotProfileState.ps1
+   ```
+Build steps and the "Entra join profile instead of Hybrid" fix: [`docs/hybrid-autopilot.md`](docs/hybrid-autopilot.md).
+
+### Phase 4 — Apps and GPOs
+1. Prune the app catalogue by usage, then repackage/migrate as Win32 (`.intunewin`) with detection rules and dependencies.
+2. Import GPO backups into **Group Policy analytics**; convert what still matters to settings catalog profiles; drop settings that are already defaults.
+Details: [`docs/apps-and-gpo-migration.md`](docs/apps-and-gpo-migration.md).
+
+While SCCM still runs in-place upgrades, use these on stuck task sequences and full content shares (see [`docs/task-sequence-and-content.md`](docs/task-sequence-and-content.md)):
+```powershell
+# On the failing machine: every smsts.log, failures and the last 40 steps
+.\scripts\Get-SmstsErrors.ps1 -Last 40
+
+# On the site server: what is eating the source share
+.\scripts\Get-ContentSourceReport.ps1 -Path \\cm01\Sources$\SoftwareUpdates -Depth 1 | Sort-Object SizeGB -Descending | Select-Object -First 25
+```
+
+### Phase 5 — Decommission SCCM
+Only when the exit criteria are met (all workloads on Intune, no task sequences in use, no app deployments left). Order for removing roles, clients and infrastructure: [`docs/sccm-decommission.md`](docs/sccm-decommission.md).
 
 ## 5. Validation & testing
 | Check | Expected |
@@ -76,5 +139,24 @@ Per workload: slider back to Configuration Manager (or Pilot Intune). Expect lef
 3. Measure content before you add more: feature-update packages are the usual reason distribution points and source shares fill up.
 4. Treat SCCM decommission as a project with **exit criteria**, not a date.
 
-## 9. Handover
-Workload state per collection, Autopilot profiles + groups, app catalogue (migrated / retired), converted GPO list, update rings, decommission checklist.
+## 9. Close-out
+- [ ] Workload state per collection recorded
+- [ ] Autopilot profiles and their groups documented
+- [ ] App catalogue: migrated / retired list
+- [ ] Converted GPO list and the settings catalog profiles that replaced them
+- [ ] Update rings documented
+- [ ] Decommission checklist signed off ([`docs/sccm-decommission.md`](docs/sccm-decommission.md))
+
+---
+
+## References
+**Microsoft Learn**
+- [Co-management overview](https://learn.microsoft.com/intune/configmgr/comanage/overview) · [Enable co-management](https://learn.microsoft.com/intune/configmgr/comanage/how-to-enable) · [Workloads](https://learn.microsoft.com/intune/configmgr/comanage/workloads) · [Switch workloads](https://learn.microsoft.com/intune/configmgr/comanage/how-to-switch-workloads) · [Monitor](https://learn.microsoft.com/intune/configmgr/comanage/how-to-monitor)
+- [Cloud management gateway overview](https://learn.microsoft.com/intune/configmgr/core/clients/manage/cmg/overview)
+- [Configure Microsoft Entra hybrid join](https://learn.microsoft.com/entra/identity/devices/how-to-hybrid-join)
+- [Windows Autopilot: hybrid join](https://learn.microsoft.com/autopilot/windows-autopilot-hybrid) · [Deployment profiles](https://learn.microsoft.com/autopilot/profiles)
+- [Win32 app management](https://learn.microsoft.com/intune/app-management/deployment/win32)
+- [Group Policy analytics](https://learn.microsoft.com/intune/device-configuration/import-group-policy-analytics) · [Settings catalog](https://learn.microsoft.com/intune/device-configuration/settings-catalog/)
+- [Windows updates in Intune](https://learn.microsoft.com/intune/device-updates/windows/)
+- [Task sequences](https://learn.microsoft.com/intune/configmgr/osd/deploy-use/manage-task-sequences-to-automate-tasks) · [Upgrade Windows with a task sequence](https://learn.microsoft.com/intune/configmgr/osd/deploy-use/upgrade-windows-to-the-latest-version) · [Log files](https://learn.microsoft.com/intune/configmgr/core/plan-design/hierarchy/log-files)
+- [Uninstall sites and hierarchies](https://learn.microsoft.com/intune/configmgr/core/servers/deploy/install/uninstall-sites-and-hierarchies)
