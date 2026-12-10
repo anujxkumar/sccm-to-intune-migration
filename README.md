@@ -2,6 +2,18 @@
 
 > **Use this when:** an estate managed by Configuration Manager is moving to Intune: co-management first, workloads switched in stages, new devices through Autopilot, apps repackaged as Win32, and finally SCCM retired.
 > **Platforms:** Configuration Manager current branch, Microsoft Intune, Entra hybrid join, Intune Connector for Active Directory, Windows Autopilot, Windows 10/11  ·  **Effort:** months (pilot 200 devices → waves of thousands)  ·  **Risk:** Medium–High
+>
+> **Try it:** [Interactive simulation: Challenge: device enrollment troubleshooting](https://anujxkumar.github.io/challenge-autopilot.html), practise the console steps in a safe, modelled environment.
+
+**At a glance**
+
+```mermaid
+flowchart LR
+  A["Configuration Manager<br/>estate"] --> B["Co-management"]
+  B --> C["Move workloads<br/>to Intune one by one"]
+  C --> D["Apps, policies,<br/>updates in Intune"]
+  D --> E["Retire ConfigMgr<br/>client"]
+```
 
 ## Contents
 - [Repository contents](#repository-contents)
