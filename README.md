@@ -5,6 +5,13 @@
 >
 > **Try it:** [Interactive simulation: Challenge: device enrollment troubleshooting](https://anujxkumar.github.io/challenge-autopilot.html), practise the console steps in a safe, modelled environment.
 
+> [!NOTE]
+> **In plain words:** Many companies manage their PCs with Configuration Manager (SCCM), which needs servers on site. Intune does the same job from the cloud. This guide moves across in safe stages: both tools run side by side, jobs move to Intune one at a time, new PCs set themselves up with Autopilot, and SCCM is finally retired.
+>
+> **Who it helps:** Organisations modernising how they manage PCs.  
+> **What you end up with:** PCs managed from the cloud, and the SCCM servers switched off.  
+> **Real-world size:** Months: a pilot of about 200 devices, then waves of thousands.
+
 **At a glance**
 
 ```mermaid
