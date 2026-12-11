@@ -22,6 +22,12 @@ flowchart LR
   D --> E["Retire ConfigMgr<br/>client"]
 ```
 
+## See it in action
+
+[![Troubleshooting challenge: Autopilot devices showing 'Not assigned' in Intune](https://anujxkumar.github.io/assets/shot-autopilot-challenge.jpg)](https://anujxkumar.github.io/challenge-autopilot.html)
+
+*Troubleshooting challenge: Autopilot devices showing 'Not assigned' in Intune. The simulation uses a fictional company (Contoso) and runs in your browser. [Try it yourself](https://anujxkumar.github.io/challenge-autopilot.html) (free, no sign-up).*
+
 ## Contents
 - [Repository contents](#repository-contents)
 - [1. Overview & scope](#1-overview--scope)
@@ -167,6 +173,15 @@ Per workload: slider back to Configuration Manager (or Pilot Intune). Expect lef
 - [ ] Decommission checklist signed off ([`docs/sccm-decommission.md`](docs/sccm-decommission.md))
 
 ---
+
+## Symptoms and error messages this guide helps with
+
+If you searched for one of these, you're in the right place:
+
+- **Move from SCCM/MECM to Intune with co-management**: Workload switching order.
+- **Migrate Win32 apps from Configuration Manager to Intune**: Packaging with the Win32 Content Prep Tool.
+- **Convert Group Policy to Intune settings catalog**: Group Policy analytics.
+- **Hybrid Autopilot error `0x80070774`**: Intune Connector for Active Directory and domain controller reachability.
 
 ## References
 **Microsoft Learn**
